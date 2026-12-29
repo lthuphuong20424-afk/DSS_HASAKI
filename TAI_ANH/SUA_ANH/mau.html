@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Đối chiếu ảnh · Hasaki DSS</title>
+<style>
+:root{color-scheme:light;--dark:#103e36;--green:#076d56;--muted:#526a65;--line:#d7e4de;--gray:#f1f6f4;--orange:#985116}
+*{box-sizing:border-box}body{margin:0;background:#f4f7f6;color:#153c34;font:15px/1.48 "Segoe UI",system-ui,sans-serif}
+header{background:var(--dark);color:white;padding:22px 0 25px}header>div,main{width:min(1350px,94%);margin:auto}
+nav,.bar,.actions,.bottom{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+nav{color:#bce6d6;font-size:13px}nav b{letter-spacing:1.6px}h1{margin:15px 0 3px;font-weight:650;font-size:clamp(23px,3vw,32px);line-height:1.25}p{margin:0}header p{color:#e2f3ed}
+#alert{margin-top:16px;padding:12px 16px;border-radius:10px;color:#7b3815;background:#fff2dd;overflow-wrap:anywhere}
+#counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:17px 0}
+#counts div,article{background:white;border:1px solid var(--line);border-radius:13px;padding:13px 16px}
+#counts span{display:block;color:var(--muted);font-size:14px}#counts b{font-size:27px;line-height:1.3;font-weight:650}#counts div:nth-child(2) b{color:var(--green)}#counts div:nth-child(3) b{color:var(--orange)}
+input,button,select{color:inherit;font:inherit;border:1px solid #bdcfc8;background:white;padding:9px 14px;border-radius:9px;max-width:100%}
+input{flex:1;min-width:180px}button,select{cursor:pointer}button:hover{background:#e5f5ee}button:disabled{opacity:.48;cursor:default}
+#cards{margin:16px 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px}
+article{display:flex;flex-direction:column;gap:9px;overflow-wrap:anywhere;padding:13px}
+figure{margin:0;display:grid;place-items:center;text-align:center;min-height:145px;height:clamp(145px,14vw,185px);border-radius:8px;color:var(--muted);background:var(--gray);font-size:14px}
+figure img{height:100%;width:100%;max-height:clamp(145px,14vw,185px);object-fit:contain;background:white}
+article strong{font-size:15px;line-height:1.4;font-weight:650}article small,.bottom,.help{color:var(--muted);font-size:13px}
+.status{font-size:12px;background:#e0f5ea;color:#006448;border-radius:6px;padding:4px 7px;font-weight:600}
+.PENDING,.SKIP{background:#ebf0f1;color:#456369}.FAILED{background:#fff1db;color:var(--orange)}.sku{font-size:13px;letter-spacing:.3px}
+.actions{border-top:1px solid var(--line);padding-top:10px;margin-top:auto}a{color:var(--green);text-underline-offset:3px;font-size:13px;font-weight:600}
+.help{background:#e8f2ee;border-radius:10px;padding:13px 16px;margin:18px 0 30px;line-height:1.65}code{word-break:break-word;color:var(--dark);font-size:13px}
+#none{grid-column:1/-1;padding:25px;background:white;border-radius:11px}#msg{margin:10px 0 0;color:var(--muted);font-size:14px}
+@media(max-width:1150px){#cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:780px){#cards,#counts{grid-template-columns:repeat(2,minmax(0,1fr))}#counts{gap:8px}#counts div{padding:9px 12px}#counts b{font-size:23px}}
+@media(max-width:530px){#cards{grid-template-columns:1fr}#q{width:100%;flex:auto}#kind{flex:1}#counts span{font-size:13px}}
+</style></head>
+<body><header><div><nav><b>HASAKI DSS &nbsp; / &nbsp; V1.2</b><span id="time"></span></nav>
+<h1 id="title"></h1><p id="intro"></p></div></header>
+<main><p id="alert" role="status" hidden></p><div id="counts"></div>
+<div class="bar"><input id="q" type="search" aria-label="Tìm sản phẩm" placeholder="Tìm tên, SKU hoặc mã sản phẩm">
+<select aria-label="Lọc trạng thái" id="kind"><option value="all">Tất cả trạng thái</option><option value="NEW">Ảnh vừa tải</option><option value="LOCAL">Ảnh có sẵn</option><option value="FAILED">Cần kiểm tra</option><option value="PENDING">Đang chờ</option><option value="SKIP">Giữ nguyên</option></select><button id="reset">Xoá bộ lọc</button></div>
+<p id="msg"></p><div id="cards"></div><div class="bottom"><span id="count"></span><div class="bar" id="pager"><button id="prev">← Trước</button><span id="page"></span><button id="next">Sau →</button></div></div>
+<div class="help"><strong>Bổ sung thủ công</strong> &nbsp; Mở trang sản phẩm để so đúng SKU, màu và dung tích. “Xem ảnh gợi ý” chỉ mở ảnh chưa xác nhận, không gán vào DSS.
+Nếu bạn có quyền sử dụng ảnh, lưu vào <code>TAI_ANH\ANH_THEM</code> theo SKU, ví dụ <code>422212934.jpg</code>. Chạy <code>05_NHAP_ANH_TAY.cmd</code> trong thư mục <code>TAI_ANH</code> rồi chạy <code>SUA_ANH\10_XEM_KET_QUA.cmd</code> để cập nhật báo cáo. Trên DSS, nhấn <b>Ctrl + F5</b>.</div>
+</main>
+<script>
+const data=/*DATA*/,rows=data.rows,$=s=>document.getElementById(s),num=n=>n.toLocaleString('vi-VN');
+const label={NEW:'Vừa tải',LOCAL:'Có sẵn',FAILED:'Cần kiểm tra',PENDING:'Đang chờ',SKIP:'Giữ nguyên'};
+const reasons={CHO_DOI_CHIEU_SKU:'Đúng tên nhưng chưa xác nhận được ảnh của biến thể.',CHUA_XAC_MINH_SKU:'Chưa xác nhận được ảnh theo SKU.',KHAC_MA_SAN_PHAM:'Trang đích chưa khớp mã sản phẩm.',KHAC_SKU_META:'SKU trên trang khác dữ liệu.',KHAC_SKU_JSONLD:'Dữ liệu sản phẩm trên trang ghi SKU khác.',KHAC_MA_TRONG_JSONLD:'Mã gắn với ảnh khác mã trong DSS.',ANH_TRUNG_HOAC_KHAC_BIEN_THE:'Ảnh dùng chung hoặc thuộc mã khác.',KHAC_TEN_BIEN_THE:'Tên biến thể trên trang khác dữ liệu.',CHUA_XAC_MINH_TEN_VA_SKU:'Chưa đủ căn cứ để ghép ảnh.',GIU_CAU_HINH_RIENG:'Giữ cấu hình ảnh đã có.',CO_TEP_ANH_THEM:'Ảnh đã nằm trong ANH_THEM. Chạy lệnh 05.',TAM_DUNG:'Tạm dừng theo phản hồi máy chủ.',KHONG_THAY_ANH_CHINH:'Chưa tìm thấy ảnh chính hợp lệ.'};
+function node(el,tag,value,cls=''){let v=document.createElement(tag);v.className=cls;v.textContent=value;el.append(v);return v}
+function link(el,value,url){const a=node(el,'a',value);a.href=url;a.rel='noopener noreferrer';a.target='_blank'}
+const count=m=>rows.filter(r=>r[5]===m).length,local=count('NEW')+count('LOCAL');
+$('title').textContent=data.pilot?'Đối chiếu 5 mã chạy thử':'Đối chiếu '+num(rows.length)+' mã đã báo lỗi';
+$('intro').textContent='Có ảnh trên máy cho '+num(local)+' / '+num(rows.length)+' mã trong báo cáo này. Kiểm tra màu, kích cỡ và dung tích trước khi dùng ảnh.';
+$('time').textContent=data.moment;
+if(data.message){$('alert').hidden=false;$('alert').textContent=data.message}
+for(const [name,val] of [['Vừa tải',count('NEW')],['Đã có từ trước',count('LOCAL')],['Cần kiểm tra',count('FAILED')],['Đang chờ hoặc giữ nguyên',count('PENDING')+count('SKIP')]]){
+ let q=node($('counts'),'div','');node(q,'span',name);node(q,'b',num(val))}
+$('msg').textContent=data.pilot?(data.message?'Xử lý thông báo ở trên trước khi chạy tiếp.':local?'Nếu các ảnh hiện đúng biến thể, chạy 09_TAI_LAI.cmd. Nếu thấy sai, dừng và kiểm tra doi_chieu_anh.csv.':'Khoan chạy 09. Mở KET_QUA\\doi_chieu_anh.csv để xem kết quả của 5 mã.'):'Kết quả chỉ gồm mã thuộc danh sách lỗi ban đầu. Xem toàn bộ danh mục tại KET_QUA\\XEM_ANH.html.';
+const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d');
+let page=0;
+function draw(){
+ const q=clean($('q').value.trim()),kind=$('kind').value;
+ const arr=rows.filter(x=>(kind==='all'||x[5]===kind)&&clean(x.slice(0,3).join(' ')).includes(q));
+ const max=Math.max(1,Math.ceil(arr.length/10));page=Math.min(max-1,Math.max(0,page));$('cards').replaceChildren();
+ for(const [sku,id,name,url,src,status,why,suggest,variant,source] of arr.slice(page*10,page*10+10)){
+ const d=node($('cards'),'article',''),bar=node(d,'div','','bar');node(bar,'b',sku,'sku');const badge=node(bar,'span',label[status],'status '+status);
+ const fig=node(d,'figure',src?'':'Chưa có tệp trên máy');
+ if(src){const im=node(fig,'img','');im.alt=name;im.onerror=()=>{fig.textContent='Không mở được ảnh';badge.className='status FAILED';badge.textContent='Tệp lỗi'};im.src=src}
+ node(d,'strong',name);node(d,'small','Mã '+id+(variant?' · '+variant.replaceAll(' | ',' / '):''));
+ if(why){let r=node(d,'small',reasons[why]||(why.startsWith('KET_NOI_')?'Lỗi kết nối. Kiểm tra mạng.':why));r.title=why}
+ const actions=node(d,'div','','actions');link(actions,'Trang sản phẩm',url);if(suggest)link(actions,'Xem ảnh gợi ý',suggest)
+ }
+ if(!arr.length)node($('cards'),'p','Không có mã nào khớp bộ lọc.').id='none';
+ $('count').textContent=num(arr.length)+' sản phẩm';$('page').textContent=(page+1)+' / '+max;$('pager').style.display=max===1?'none':'flex';$('prev').disabled=page===0;$('next').disabled=page===max-1
+}
+$('reset').onclick=()=>{$('q').value='';$('kind').value='all';page=0;draw()};
+$('q').oninput=$('kind').onchange=()=>{page=0;draw()};$('prev').onclick=()=>{page--;draw()};$('next').onclick=()=>{page++;draw()};draw();
+</script></body></html>

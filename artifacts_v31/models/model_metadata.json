@@ -1,0 +1,59 @@
+{
+  "model_version": "V3.1.0",
+  "km_features": [
+    "Log_Sale_Price",
+    "Discount_Percent",
+    "Has_Market_Price",
+    "Is_In_Stock",
+    "Has_Gift",
+    "Has_Promo_Text_Clean",
+    "Deep_Discount_30pct",
+    "Is_Clearance_Sale"
+  ],
+  "dt_feature_cols": [
+    "Log_Sale_Price",
+    "Discount_Percent",
+    "Deal_Progress_Raw",
+    "Is_Combo_Pack_Code",
+    "Has_Market_Price",
+    "Is_In_Stock",
+    "Has_Gift",
+    "Has_Promo_Text_Clean",
+    "Deep_Discount_30pct",
+    "Is_Clearance_Sale",
+    "Has_Deal",
+    "Cat_C103",
+    "Cat_C12",
+    "Cat_C156",
+    "Cat_C2049",
+    "Cat_C23",
+    "Cat_C4",
+    "Cat_C96"
+  ],
+  "promo_strategies": [
+    "Has_Gift",
+    "Has_Promo_Text_Clean",
+    "Is_Combo_Pack",
+    "Deep_Discount_30pct",
+    "Is_Clearance_Sale"
+  ],
+  "log_price_median_train": 11.9382,
+  "discount_median_train": 28.21,
+  "best_params_dt": {
+    "max_depth": 8,
+    "min_samples_leaf": 50,
+    "class_weight": null
+  },
+  "best_threshold_f1_oof_train": 0.2215,
+  "similarity_p50_oof_train": 0.1935,
+  "similarity_p75_oof_train": 0.3617,
+  "q80_table": {
+    "C103": 3.0,
+    "C12": 26.8,
+    "C156": 14.6,
+    "C2049": 30.0,
+    "C23": 12.0,
+    "C4": 35.6,
+    "C96": 22.0
+  }
+}

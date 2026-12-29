@@ -1,0 +1,9 @@
+services:
+  frontend:
+    volumes:
+      - type: bind
+        source: ./ANH_HASAKI/web
+        target: /usr/share/nginx/html
+        read_only: true
+        bind:
+          create_host_path: false

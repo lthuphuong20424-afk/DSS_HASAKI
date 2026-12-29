@@ -1,0 +1,33 @@
+{
+  "Run_ID": "RUN_20261224_233851_HN_SITE_DEFAULT",
+  "Schema_Version": "3.1",
+  "Region": "HN_SITE_DEFAULT",
+  "Target_Categories": [
+    "C4",
+    "C23",
+    "C96",
+    "C12",
+    "C103",
+    "C2049",
+    "C156"
+  ],
+  "Started_At": "2026-12-24T23:38:51+07:00",
+  "Ended_At": "2026-12-25T02:31:28+07:00",
+  "Crawler_Config": {
+    "encoding": "UTF-8",
+    "delimiter": ",",
+    "max_retries": 3,
+    "timeout_sec": 25,
+    "request_delay_sec": 0.9,
+    "use_playwright": false,
+    "mode": "full"
+  },
+  "Status_Summary": {
+    "listing_rows": 7387,
+    "raw_task_rows": 6953,
+    "OK": 6952,
+    "PARTIAL": 1,
+    "FAILED": 0,
+    "CONFLICT": 0
+  }
+}

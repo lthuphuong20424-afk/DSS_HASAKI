@@ -1,0 +1,114 @@
+﻿HASAKI DSS V1.2   |   CHẠY LẠI ẢNH CHO 1.508 MÃ
+
+Đặt thư mục SUA_ANH vào bên trong thư mục TAI_ANH đang dùng. Bản này cần
+tai_anh.py và Hasaki-DSS-Images.csv có sẵn trong TAI_ANH. Gói chỉ bổ sung
+công cụ và danh sách mã, không chứa ảnh đã tải từ Hasaki cho các mã đó.
+
+1. Chuẩn bị
+
+Chờ lượt tải cũ kết thúc. Đóng các tệp CSV của TAI_ANH đang mở bằng Excel.
+Nếu dùng Docker để chạy công cụ cũ, hãy mở Docker Desktop như trước.
+Mở PowerShell trong VS Code rồi nhập hai dòng sau.
+
+Set-Location 'D:\HASAKI_DSS_V1.2\TAI_ANH'
+Test-Path .\SUA_ANH\08_THU_5_MA.cmd
+
+Nếu hiện True, tiếp tục. Nếu hiện False, tìm 08_THU_5_MA.cmd trong thư mục
+giải nén, chép cả thư mục SUA_ANH chứa tệp này vào TAI_ANH. Tránh đặt lồng
+SUA_ANH\SUA_ANH hoặc giải nén đè bộ TAI_ANH đang chứa ảnh.
+
+2. Thử 5 mã
+
+.\SUA_ANH\08_THU_5_MA.cmd
+
+Kết quả tự mở bằng trình duyệt. Nếu không thấy, mở bằng lệnh
+Start-Process .\KET_QUA\XEM_SUA_ANH.html
+
+So với trang sản phẩm, nhất là màu và dung tích.
+
+422212934   108736   Son dưỡng Vaseline Hồng Ngọt Ngào 3g
+422219683   121424   Khăn lau mặt khô Hotosu 80 miếng 20x20cm
+422416653   249362   Sữa rửa mặt Cetaphil cho da nhạy cảm 473ml (Mới)
+422230865   183033   Kem chống nắng La Roche-Posay nâng tông kiềm dầu 50ml
+422208972   102957   Sữa rửa mặt CeraVe cho da thường đến da dầu 236ml
+
+Nếu cả 5 đều trống, có ảnh sai hoặc máy chủ yêu cầu dừng, khoan chạy 09.
+Giữ lại KET_QUA\doi_chieu_anh.csv của lượt này để chẩn đoán. Có thể gửi
+riêng tệp đó cho người hỗ trợ. Không gửi .env.v12 hoặc mật khẩu.
+Chạy 09 hoặc 10 sẽ xuất lại báo cáo cho toàn bộ danh sách lỗi.
+
+3. Khi các ảnh hiện ra đều đúng và không có cảnh báo tạm dừng
+
+.\SUA_ANH\09_TAI_LAI.cmd
+
+Công cụ thử những cặp SKU và Product_ID trong ma_loi.csv còn thiếu ảnh.
+Ảnh đã có trên máy và mã có cấu hình riêng được giữ nguyên. Các trường hợp
+chưa xác minh được ở lượt thử nằm trong mục Cần kiểm tra. Nếu gặp vấn đề
+kết nối, chạy lại 09 khi mạng ổn định. Lệnh ưu tiên mã chưa thử, sau đó
+thử lại lỗi kết nối hoặc HTTP 5xx. Không lặp tự động mã đã bị giữ lại vì
+chưa xác minh được SKU. Có thể chạy lại 08 để kiểm tra riêng 5 mã.
+
+Nếu cần dừng, nhấn Ctrl + C một lần rồi chờ xuất báo cáo. Không chạy cùng
+lúc hai lệnh tải. Nếu thấy HTTP 403, 429 hoặc ROBOTS, hãy dừng và tôn trọng
+giới hạn của website. Nếu gặp 10 lỗi liên tiếp, xem cột Reason_After trước
+khi thử tiếp. Tốc độ mặc định tối đa một yêu cầu mỗi 1,5 giây cho mỗi tên
+miền, có thể chậm hơn. Cần giữ máy thức và có mạng trong khi tải.
+
+4. Xem trên DSS
+
+Nếu đã chạy 02_HIEN_ANH.cmd và vẫn dùng giao diện này, mở trang DSS và
+nhấn Ctrl + F5. Vào Danh mục → Sản phẩm, nhập 422212934 trong ô tìm kiếm.
+Nếu đã thấy ảnh trong báo cáo nhưng giao diện DSS vẫn thiếu, lưu biểu mẫu
+đang nhập. Khi V1.2 đang chạy, gõ lệnh bên dưới từ thư mục TAI_ANH.
+
+.\02_HIEN_ANH.cmd
+
+Lệnh 02 của bộ cũ tạo lại riêng container frontend để đọc ảnh trên máy.
+Sau đó mở http://localhost:5174 và nhấn Ctrl + F5. Nếu cần xem lại báo cáo
+của 1.508 mã mà không tải thêm ảnh, chạy lệnh sau.
+
+.\SUA_ANH\10_XEM_KET_QUA.cmd
+
+5. Ảnh cần kiểm tra
+
+Trong KET_QUA\XEM_SUA_ANH.html, chọn Cần kiểm tra rồi mở Trang sản phẩm.
+Nếu có nút Xem ảnh gợi ý, đó chỉ là liên kết để tự đối chiếu. Ảnh chưa
+được gắn vào DSS. Kiểm tra đúng mã SKU, màu, số lượng và dung tích trên
+trang. Nếu có quyền sử dụng, lưu ảnh đúng biến thể vào ANH_THEM theo SKU,
+ví dụ 422212934.jpg. Mỗi SKU một tệp ảnh, tối đa 8 MB, giữ đuôi JPG, JPEG,
+PNG, WEBP hoặc GIF đúng định dạng. Khi đã xác nhận các tệp, chạy lần lượt
+
+.\05_NHAP_ANH_TAY.cmd
+.\SUA_ANH\10_XEM_KET_QUA.cmd
+
+Lệnh 05 của bộ cũ ưu tiên ảnh đặt thủ công, kể cả khi đã có ảnh tự tải.
+Nếu ảnh đang có đã đúng, không đặt thêm tệp cùng SKU. Tải lại trang DSS.
+
+6. Cách đọc kết quả
+
+Hai tệp người dùng cung cấp giống hệt nhau. Có 1.508 SKU duy nhất, gồm
+1.501 mã KHAC_MA_CANONICAL, 3 mã KHAC_MA_SAN_PHAM và 4 lỗi kết nối.
+Cả 1.501 mã lỗi KHAC_MA_CANONICAL đều có Variant_Label trong dữ liệu V1.2.
+Chỉ từ nhật ký cũ chưa xác định được trang đã khai báo URL nào hoặc có
+bao nhiêu ảnh trong toàn bộ danh mục đã được tải thành công.
+
+• KET_QUA\doi_chieu_anh.csv ghi mã cũ và kết quả mới. Xem Canonical_ID,
+  OG_ID, Meta_SKU, JSON_LD_SKU, Title_OK và Reason_After khi chẩn đoán.
+  Ô trống có thể do chưa thử, trang thiếu thông tin hoặc đã dừng sớm.
+• NEW là ảnh vừa tải. LOCAL là ảnh có sẵn. FAILED cần kiểm tra.
+  PENDING là đang chờ. SKIP giữ nguyên cấu hình hoặc ảnh thủ công.
+• KET_QUA\tat_ca.csv và XEM_ANH.html là báo cáo cả 6.953 sản phẩm.
+  Báo cáo này dùng trạng thái LOCAL cho cả ảnh mới và ảnh đã có.
+• KET_QUA\TRUOC_SUA_ANH lưu bản sao các báo cáo và bảng ánh xạ có sẵn
+  trước lần chạy đầu. Ảnh trên máy nằm trong web\products\offline.
+  Giữ nguyên tien_do.jsonl, sua_anh.jsonl và thư mục offline để tiếp tục.
+
+Công cụ dùng lại bộ tải của V1.2, kiểm tra mã trên trang đích, SKU gắn với
+ảnh trong dữ liệu sản phẩm và các dấu hiệu nhận diện khác. Khi đường dẫn
+chuẩn khác mã, tên sản phẩm riêng lẻ chưa đủ để tự gán ảnh. Khi thiếu bằng
+chứng, vẫn cần đối chiếu thủ công. Không sửa mã nguồn DSS, không ghi vào
+PostgreSQL, không thay đổi mô hình, cấu hình đăng nhập hoặc cổng dịch vụ.
+
+Các ca kiểm thử dùng phản hồi giả lập trong thư mục tạm. Muốn chạy lại
+kiểm thử khi máy đã có Python 3.9 trở lên, từ TAI_ANH dùng lệnh sau.
+py -3 -B .\SUA_ANH\kiem_thu_sua_anh.py

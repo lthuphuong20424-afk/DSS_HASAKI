@@ -1,0 +1,30 @@
+﻿HASAKI DSS 1.2  |  HƯỚNG DẪN NHANH TRÊN WINDOWS
+
+Xem ảnh ngay trong thư mục XEM_TRUOC. Để bấm thử các chức năng, hãy làm theo các bước dưới đây.
+
+1. Giải nén toàn bộ tệp ZIP vào một thư mục mới. Giữ nguyên thư mục V1.1 đang có.
+2. Mở Docker Desktop. Khi Docker Engine đã chạy, nhấp đúp CHAY_HASAKI.cmd.
+   Lần đầu cần Internet để tải các thành phần của ứng dụng. Nếu quá trình tải bị ngắt, mở lại tệp này.
+3. Đợi trình duyệt mở http://localhost:5174. Nếu trình duyệt chưa tự mở, nhập địa chỉ đó sau khi thấy “da san sang”.
+4. Nhấp đúp TAI_KHOAN.cmd, nhập số 1 và nhấn Enter. Mật khẩu khởi tạo được sao chép vào bộ nhớ tạm.
+   Dùng tên mkt_manager và nhấn Ctrl+V vào ô mật khẩu, rồi bấm Đăng nhập.
+   Số 2 dành cho cat_manager (Danh mục). Số 3 dành cho admin (Quản trị).
+   Sau khi đổi mật khẩu, hãy dùng mật khẩu mới. Tệp này chỉ sao chép mật khẩu khởi tạo.
+5. Bấm biểu tượng cạnh chữ Hasaki để mở tên các mục hoặc di chuột vào biểu tượng trên thanh bên.
+6. Khi dùng xong, nhấp đúp DUNG_HASAKI.cmd để dừng dịch vụ và giữ dữ liệu. Lần sau chạy lại từ bước 2.
+
+CÁCH MỞ ĐÚNG MÀN HÌNH TRONG ẢNH
+
+• Đăng nhập mkt_manager. Chọn Đối chiếu khuyến mãi, tìm 422217969 và bấm vào sản phẩm Torriden.
+• Trong tab Cùng ngành, chọn Tặng quà và Tặng quà và thông báo ưu đãi. Bấm So sánh (2).
+• Chọn phương án cần xem xét, chọn trạng thái, nhập lý do và bấm Lưu quyết định nếu muốn ghi vào lịch sử.
+• Vào Lịch sử và báo cáo để mở căn cứ hoặc tải CSV. Thao tác lưu chỉ có hiệu lực trong dự án này.
+• Vào So sánh kịch bản để thử thay đổi thuộc tính. Điểm 61,1 trong danh mục và 57,6 khi tính lại có thể khác nhau
+  vì danh mục dùng đánh giá chéo cho SKU này, còn hai cột kịch bản dùng chung mô hình đã huấn luyện.
+
+BẢO QUẢN DỮ LIỆU
+
+Thư mục V1.2 và vùng dữ liệu Docker hasaki_dss_v12_pgdata thuộc cùng một lần cài đặt. Giữ lại cả tệp .env.v12
+do máy tự tạo. Không chia sẻ tệp này hoặc nén lại thư mục sau khi chạy để gửi cho người khác. Hãy dùng ZIP gốc.
+V1.2 chạy độc lập với V1.1. Các quyết định trong V1.1 vẫn nằm ở bản cũ. Không xóa vùng dữ liệu Docker.
+Nếu gặp lỗi, xem mục Khắc phục trong README.md. Đừng gửi ảnh có mật khẩu hoặc nội dung tệp .env.v12.

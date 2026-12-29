@@ -1,0 +1,11 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\launch-v12.ps1" -Action Stop
+if errorlevel 1 (
+  echo.
+  echo Chua hoan tat. Xem thong bao phia tren.
+  pause
+  exit /b 1
+)
+exit /b 0

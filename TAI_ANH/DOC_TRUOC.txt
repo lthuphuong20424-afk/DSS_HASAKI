@@ -1,0 +1,137 @@
+﻿HASAKI DSS V1.2  |  LƯU ẢNH SẢN PHẨM TRÊN MÁY
+
+CÁCH DÙNG NHANH
+
+1. Giải nén vào một thư mục tạm. Chép nguyên thư mục TAI_ANH bên cạnh
+   thư mục ANH_HASAKI đang dùng. Giữ nguyên thư mục cũ và .env.v12.
+   Kiểm tra có đủ ba đường dẫn này trên máy.
+   D:\HASAKI_DSS_V1.2\CHAY_HASAKI.cmd
+   D:\HASAKI_DSS_V1.2\ANH_HASAKI\BAT_ANH.cmd
+   D:\HASAKI_DSS_V1.2\TAI_ANH\01_THU_4_SKU.cmd
+   Nếu bạn thấy TAI_ANH\TAI_ANH\01_THU_4_SKU.cmd, chuyển thư mục trong
+   ra đúng một cấp. Không giải nén lại đè lên thư mục đã tải ảnh.
+
+2. Mở Docker Desktop và khởi động V1.2 như bình thường nếu chưa chạy.
+   Có thể nhấp đúp các file .cmd. Trong PowerShell của VS Code có thể chạy
+
+   Set-Location 'D:\HASAKI_DSS_V1.2'
+   .\CHAY_HASAKI.cmd
+
+   Nếu trang DSS đang mở và hoạt động thì bỏ qua lệnh CHAY_HASAKI.cmd.
+   Trình tải ưu tiên Python 3.9+ có sẵn trên Windows. Nếu máy không có Python,
+   nó tìm image hasaki_dss-backend:local-v12 trong Docker Desktop và dùng
+   Python bên trong một container tạm. Không cần pip, npm, mật khẩu hay sửa DB.
+
+3. Chạy thử 4 dòng trong ảnh chụp bằng lệnh sau.
+
+   .\TAI_ANH\01_THU_4_SKU.cmd
+
+   Kết quả sẽ mở ở KET_QUA\XEM_ANH.html. Nếu cửa sổ không tự mở, nhấp đúp
+   file HTML. Kiểm tra bốn mã, đúng biến thể và màu. Nút “Trang sản phẩm”
+   đưa tới URL của từng mã trong dữ liệu gốc.
+
+   422212934  | 108736 | Vaseline hồng 3g             | cần tìm ảnh
+   422222940  | 125596 | Judydoll 02 che quầng thâm   | có sẵn URL
+   249400086  |  19829 | Silkygirl 02 Black Brown     | cần tìm ảnh
+   422286335  | 202995 | Menow Rabbit E02             | cần tìm ảnh
+
+   Có tệp = máy có tệp ảnh lưu cục bộ. Bạn vẫn cần kiểm tra nội dung bằng mắt.
+   Chỉ có link = DSS có thể hiển thị khi có mạng nhưng chưa có bản tải xuống.
+   Chưa tải = chưa xử lý. Cần kiểm tra = xem mã lỗi bên dưới sản phẩm.
+   Khi mới giải nén, gói chỉ chứa 1 ảnh cục bộ có từ V1.2 và 528 liên kết
+   đã ghép. 6.424 SKU còn thiếu nguồn. Khi chưa tải, 6.952 SKU chưa có tệp
+   trên máy. Đó là hai con số khác nhau.
+
+4. Nếu ảnh đúng, lưu biểu mẫu đang mở và chạy lệnh sau một lần.
+
+   .\TAI_ANH\02_HIEN_ANH.cmd
+
+   Lệnh tạo lại riêng container frontend bằng Docker Compose, dùng giao diện
+   đã build trong TAI_ANH\web. Chờ thông báo thành công, rồi trở về đúng tab
+   http://127.0.0.1:5174 và nhấn Ctrl + F5. Nếu đã dùng localhost thì giữ
+   nguyên localhost. Hai địa chỉ có thể có phiên đăng nhập riêng.
+   Tìm từng SKU trong Sản phẩm. Đặt chuột lên ảnh để biết nguồn “Ảnh trên máy”
+   hoặc “Ảnh trực tuyến”. Nếu thấy hình hộp, đặt chuột lên biểu tượng để xem
+   nguyên nhân. 02_HIEN_ANH.cmd dùng API http://localhost:8001 và web 5174
+   của V1.2. Cổng PostgreSQL hiện tại được giữ nguyên. Bản gốc không bị ghi đè.
+
+5. Khi bước thử lấy được ảnh từ trang chi tiết, chạy tiếp các mã chưa xử lý.
+
+   .\TAI_ANH\03_TAI_TAT_CA.cmd
+
+   Trình tải ưu tiên lưu các link đã biết rồi mới mở từng trang chi tiết.
+   Có thể mất vài giờ. Để máy chạy, có mạng, không để máy ngủ. Trình tải
+   tuần tự, chờ tối thiểu 1,5 giây giữa các yêu cầu cùng máy chủ theo mặc định.
+   Có thể nhấn Ctrl + C một lần và chờ ghi báo cáo. Chạy lại lệnh 03 để
+   tiếp tục phần chưa làm. Nếu dừng đột ngột, lần chạy sau sẽ quét tệp đã có.
+   Chỉ chạy một lệnh tải tại một thời điểm. Bảng gán ảnh được cập nhật sau
+   mỗi 10 mã và khi kết thúc. Làm mới tab DSS bằng Ctrl + F5 để đọc bảng mới.
+   Không cần chạy lại 02 sau mỗi đợt, trừ khi đã khôi phục frontend ban đầu.
+
+   Nếu chỉ muốn tải các link đã có, chạy lệnh sau thay cho 03.
+   .\TAI_ANH\07_CHI_TAI_LINK_SAN_CO.cmd
+   Nếu link trực tiếp hỏng, công cụ có thể thử lại qua trang chi tiết tương ứng.
+
+6. Xem kết quả trong TAI_ANH\KET_QUA. Đóng Excel trước lượt chạy tiếp.
+   XEM_ANH.html       Ảnh thật trên máy, có tìm kiếm và lọc trạng thái
+   thu_4_sku.csv      Đúng bốn mã thử
+   tat_ca.csv         Danh sách đủ 6.953 SKU và đường dẫn nguồn
+   can_bo_sung.csv    Mọi SKU chưa có tệp trên máy, gồm cả link trực tuyến
+   loi.csv            Những mã đã thử nhưng lỗi, không tính mã đang chờ
+   tien_do.jsonl      Lịch sử theo từng lần thử. Giữ để tiếp tục
+   tam_dung.txt       Nguyên nhân tạm dừng do máy chủ nếu có
+
+   Khi mạng ổn định trở lại, xử lý các dòng đã báo lỗi bằng
+   .\TAI_ANH\04_THU_LAI_LOI.cmd
+   03 bỏ qua các dòng đã báo lỗi. 04 xử lý riêng các dòng này.
+   01 có thể thử lại bốn mã mẫu còn thiếu. 03 và 04 bỏ qua tệp đã có.
+
+7. Nếu một mã chưa có ảnh hoặc cần sửa thủ công
+   • Mở KET_QUA\XEM_ANH.html, tìm đúng mã rồi bấm “Trang sản phẩm”.
+   • Đối chiếu tên, SKU, dung tích và màu. Dùng ảnh sản phẩm được phép sử dụng.
+     Lưu tệp JPG, JPEG, PNG, GIF hoặc WEBP vào TAI_ANH\ANH_THEM.
+     Đặt tên theo SKU, ví dụ 422212934.jpg hoặc 422212934.webp.
+     Giữ đúng phần mở rộng, tối đa 8 MB mỗi tệp, một tệp cho mỗi SKU.
+     Chỉ cần tên SKU, không dùng số 108736 thay cho SKU 422212934.
+   • Có thể đưa nhiều tệp vào cùng lúc. Chạy
+     .\TAI_ANH\05_NHAP_ANH_TAY.cmd
+   • Mở lại báo cáo và nhấn Ctrl + F5 trên web DSS. Ảnh đặt trong ANH_THEM
+     được ưu tiên khi chạy lại. Không lưu tệp cá nhân hoặc tài liệu nhạy cảm.
+     Nếu dùng lại công cụ Hasaki-Anh.html trước đây, cập nhật JSON bên
+     ANH_HASAKI theo cách cũ rồi chạy 05 để đồng bộ. Gói này chỉ đọc bản cũ.
+
+8. Quay lại giao diện trước khi cài gói này
+   .\TAI_ANH\06_VE_BAN_CU.cmd
+   Lệnh gọi BAT_ANH.cmd của ANH_HASAKI để chuyển về bản có 529 nguồn ban đầu
+   hoặc bản bạn đã tự cập nhật. Sau đó Ctrl + F5. Muốn dùng lại bản lưu ảnh,
+   chạy 02. Không di chuyển TAI_ANH khi frontend đang đọc thư mục này.
+
+KHI NÀO NÊN DỪNG
+• Nếu chỉ Judydoll thành công, kiểm tra ba mã còn lại trước khi chạy toàn bộ.
+  Hãy dùng 07 để tải các URL đã có hoặc bổ sung thủ công qua 05.
+• HTTP_403, HTTP_429, ROBOTS_TU_CHOI hoặc không đọc được robots.txt
+  Công cụ tạm dừng. Tôn trọng giới hạn truy cập và thời gian chờ của máy chủ.
+  Không chạy liên tục. Dùng ảnh có sẵn nếu truy cập tự động không được phép.
+  Mã ở thời điểm tạm dừng vẫn đang chờ, có thể tiếp tục bằng cùng lệnh sau đó.
+• KHONG_THAY_ANH_CHINH hoặc CHUA_XAC_MINH_TEN_VA_SKU
+  Trang có thể tải ảnh bằng JavaScript hoặc dữ liệu đã thay đổi. Kiểm tra
+  bằng đường dẫn trang sản phẩm và dùng 05. Công cụ không lấy ảnh gợi ý.
+• KHAC_SKU, KHAC_MA_CANONICAL, CAN_KIEM_TRA_BIEN_THE
+  Không tự ghép. Đối chiếu mã và ảnh của đúng biến thể trước khi bổ sung.
+• Sau 10 lỗi liên tiếp, chương trình dừng để tránh gửi thêm yêu cầu vô ích.
+• Nếu Excel đang khóa CSV thì đóng file rồi chạy 05 để xuất báo cáo lại.
+• Nếu 02 báo lỗi, giữ nguyên .env.v12, mở Docker Desktop và kiểm tra DSS
+  có chạy ở 5174 / 8001 hay không. 06 khôi phục giao diện trước đó.
+
+THÔNG TIN KỸ THUẬT
+Tệp cục bộ ở web\products\offline\<SKU>--<Product_ID>.<đuôi ảnh>. Giao diện
+đọc local-index.json và ưu tiên ảnh cục bộ khi khớp cả hai mã. Tệp ảnh cũ
+và giá trị cũ của bảng ảnh không bị ghi đè trong ANH_HASAKI. Không sao chép
+bảng CSV hay thư mục TAI_ANH vào chức năng Import dữ liệu của Admin.
+Mã nguồn công cụ là tai_anh.py, mã nguồn giao diện nằm trong source. Nếu tự
+build lại giao diện, hãy giữ thư mục web\products đã tải và cấu hình API như cũ.
+Kiểm tra ngoại tuyến bằng python -B kiem_thu.py. Các bài kiểm tra dùng
+thư mục tạm và phản hồi mô phỏng, không truy cập website hoặc database.
+Đã kiểm tra build và lint phần mã giao diện, 13 ca ngoại tuyến, xem báo cáo
+và hiển thị ảnh trong Chromium với API mô phỏng. Chưa kiểm chứng tải trực tiếp
+trên Internet cho cả danh mục, Docker Desktop và lệnh Windows trên máy bạn.

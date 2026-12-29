@@ -1,0 +1,27 @@
+﻿HASAKI DSS V1.2  |  ẢNH SẢN PHẨM
+
+1. Xem ảnh và ghép dữ liệu ngay
+Mở Hasaki-Anh.html bằng Chrome hoặc Edge. Tệp dùng được độc lập với DSS.
+Hai tab cho phép xem 7.491 dòng CSV đã gửi và 6.953 SKU của danh mục DSS. Ảnh từ URL cần mạng. Dòng hiện “Lỗi tải ảnh” có thể do máy không kết nối, CDN chặn hoặc ảnh đã bị gỡ. Thử mở trang sản phẩm từ cửa sổ chỉnh sửa. Ảnh có thể có khung ưu đãi tại thời điểm thu thập. Hãy dùng dữ liệu giá trong DSS khi phân tích.
+
+2. Hiện ảnh trên DSS cục bộ
+Dùng đúng V1.2, Docker Desktop và cổng gốc 5174 (web), 8001 (API). Cổng PostgreSQL 15434 có thể giữ nguyên.
+• Giải nén, đặt nguyên thư mục ANH_HASAKI cạnh CHAY_HASAKI.cmd, ví dụ D:\HASAKI_DSS_V1.2\ANH_HASAKI\BAT_ANH.cmd.
+• Chạy CHAY_HASAKI.cmd như bình thường và đợi DSS mở. Lưu các biểu mẫu đang nhập.
+• Chạy BAT_ANH.cmd một lần. Lệnh này tạo lại riêng container frontend và gắn thư mục web ở chế độ chỉ đọc. Nó dùng bản V1.2 đi kèm gói ảnh, nên chỉnh sửa giao diện riêng của máy sẽ tạm ẩn trong lúc dùng. Mã nguồn cũ, backend, dữ liệu, .env.v12 và mô hình được giữ nguyên.
+• Mở http://localhost:5174, nhấn Ctrl + F5. Ở Sản phẩm, tìm 422217969 để thử ảnh cục bộ, 422202580 để thử ảnh mạng. Mã 223600010 chưa có ảnh trong CSV. Bản này cũng hiển thị ảnh khi có trong màn hình tiềm năng, danh sách đề xuất, khuyến mãi và kết quả What-if.
+• Để trở về giao diện cũ, chạy TAT_ANH.cmd rồi mới di chuyển hoặc xóa thư mục ANH_HASAKI. Nếu Docker tạo lại frontend từ compose gốc, chạy lại BAT_ANH.cmd khi cần.
+• Nếu lệnh báo cấu hình sai, không sửa mật khẩu hoặc xóa volume. Kiểm tra tên thư mục, trạng thái Docker và hai cổng web/API. Gói đã build sẵn nên không phải tải node_modules.
+
+3. Thêm ảnh mới
+• Mở Hasaki-Anh.html. Nếu đã từng xuất, chọn Nhập JSON và nạp bản web/products/product-images.json mới nhất để tiếp tục.
+• Chọn Danh mục DSS. Tìm SKU, chọn Gán ảnh hoặc Xem / sửa. Bấm Mở trang sản phẩm để kiểm tra đúng sản phẩm và biến thể. Dán địa chỉ trực tiếp tới JPG/PNG/GIF/WebP thuộc hcdn.vn hoặc hasaki.vn, hoặc tải ảnh từ máy (tối đa 2 MB mỗi ảnh). Bấm Lưu ảnh. Ảnh máy được nhúng vào JSON, nên dùng ảnh nhỏ. Phần hiển thị là tệp tĩnh, chỉ dùng ảnh sản phẩm công khai.
+• Ghép hàng loạt bằng Tải danh sách thiếu ảnh. Cột url là trang sản phẩm, hãy điền link tệp ảnh ở image_url. Lưu CSV UTF-8 phân cách dấu phẩy rồi chọn Ghép thêm từ CSV. Có thể dùng CSV cùng cấu trúc với tệp đầu vào. Hai mã phải trùng, công cụ bỏ qua nguồn cũ đã có. Nếu có nhiều ảnh mâu thuẫn cho cùng một mã, cần xem lại bằng tay.
+• Chọn Xuất ảnh cho DSS rồi lưu hoặc chép tệp vừa tải với đúng tên product-images.json vào ANH_HASAKI/web/products/. Sao lưu bản trước nếu cần. Mở web DSS và Ctrl + F5. Tệp JSON lưu cả ảnh đã thêm từ máy. Không đưa file ảnh hay CSV vào chức năng nhập phiên bản dữ liệu của Admin.
+• Tải CSV chỉ xuất bảng đang chọn, gồm cả những dòng không nằm trong bộ lọc. Bảng CSV lưu đường dẫn và thông tin nguồn. Mọi thay đổi chưa xuất sẽ mất khi đóng công cụ. Hai mã khớp thì hai tab cùng dùng ảnh mới. Bản chỉ thuộc CSV không được đưa vào DSS.
+• Nếu tự build lại frontend, cập nhật thêm source/frontend/public/products/product-images.json. Có thể dùng npm ci và npm run build với VITE_API_BASE_URL=http://localhost:8001 trong source/frontend. Thư mục web đã có sẵn bản build. Không cần chép mã nguồn vào dự án chính.
+
+4. Kiểm soát dữ liệu
+Hasaki-DSS-Images.csv là bảng ghép riêng, mỗi SKU DSS có đúng một dòng. Image_Status dùng CSV_URL (528), V12_LOCAL (1), NO_CSV_ROW (6.407), EMPTY_URL (13) hoặc ID_MISMATCH (4). So khớp cả SKU và Product_ID lấy từ cuối URL sản phẩm. Kiểm tra bổ sung tên chuẩn hóa và thương hiệu cho 528 cặp có URL. Không ghép theo số dòng hoặc chỉ theo tên.
+CSV đầu vào có 3.992 liên kết có tên tệp ảnh. 3.493 dòng chỉ có đường dẫn thư mục và 6 dòng chứa no_selection. 528 URL khớp không đảm bảo tất cả vẫn tải được. Kiểm tra độc lập tình trạng mạng khi demo.
+Giao diện chỉ tải ảnh khi cần, không cập nhật giá, dữ liệu mô hình, quyền hay quyết định. EX-01 vẫn theo V1.2.

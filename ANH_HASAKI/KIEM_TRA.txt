@@ -1,0 +1,3 @@
+﻿Bản giao diện ảnh cho V1.2
+Đã qua TypeScript, Vite build và oxlint. Đã kiểm tra ánh xạ bằng các cặp SKU và Product_ID thực tế. Đã kiểm tra bằng Chromium với API mô phỏng, trường hợp ảnh cục bộ, lỗi tải, thiếu ảnh và sai mã ở bảng sản phẩm, hồ sơ, sản phẩm tiềm năng, danh sách đề xuất. Đã thử gán tệp ảnh trong công cụ, xuất và nhập JSON, ghép hàng loạt, xử lý xung đột, xuất CSV.
+Chưa thử trên Docker Desktop/Windows của người dùng, chưa kiểm tra trực tuyến toàn bộ liên kết và chưa chạy kiểm thử hồi quy với database. Bản giao diện được tạo dựa trên frontend V1.2 gốc, có bổ sung ProductImage.tsx và bảng ảnh, không thay đổi backend. Các thay đổi có thể tháo ra bằng TAT_ANH.cmd.

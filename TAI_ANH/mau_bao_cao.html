@@ -1,0 +1,46 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Hasaki DSS • Kiểm tra ảnh trên máy</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f5;color:#163d34;font:15px/1.5 "Segoe UI",Arial,sans-serif}
+header{background:#103f35;color:white;padding:27px 0 33px}header>div,main{width:min(1150px,94%);margin:auto}
+header strong{font-size:13px;color:#c4ecb0;letter-spacing:1.7px}h1{font-size:30px;line-height:1.2;margin:12px 0 7px}header p{margin:0;color:#d8ebe1}
+section{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:20px 0}section div,.tile{background:white;border-radius:13px;border:1px solid #dae5df;padding:16px 21px}
+section b{display:block;font-size:28px}section div:nth-child(2) b,a{color:#00654e}section div:last-child b{color:#aa4f11}
+nav,footer,.top,.bt{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+button,input,select{background:white;font:inherit;color:inherit;padding:10px 14px;border-radius:9px;border:1px solid #bbd0c7}button,select{cursor:pointer}button:disabled{opacity:.45}button:hover{background:#e5f6ec}input{flex:1;min-width:140px}small,.note,footer{color:#5b7267}.note{margin:14px 0;font-size:14px}#cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.tile{display:flex;flex-direction:column;padding:14px;min-width:0;gap:7px;overflow-wrap:anywhere}figure{background:#f3f7f4;margin:0;display:grid;place-items:center;height:176px;overflow:hidden;font-size:14px;color:#5b7267;border-radius:9px}figure img{width:100%;height:176px;object-fit:contain;background:white}
+.tile strong{font-size:15px;flex:1}.pill{background:#e5f6ec;color:#00654e;padding:4px 8px;font-size:12px;font-weight:650;border-radius:6px}.warn{background:#fff2e1;color:#974507}
+a,small{font-size:13px}.sku{font-weight:600;font-size:13px}.tile a{font-weight:600;text-underline-offset:3px}.bt{border-top:1px solid #e7eee9;padding-top:8px}footer{margin:18px 0 40px}
+@media(max-width:900px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}section div{padding:9px}section{gap:6px}section b{font-size:24px}}@media(max-width:540px){#cards{grid-template-columns:1fr}input,select{width:100%}section{font-size:12px}h1{font-size:25px}}
+</style></head>
+<body><header><div><strong>HASAKI  /  DSS  V1.2</strong><h1>Kiểm tra ảnh trên máy</h1><p>Ảnh bên dưới được đọc từ thư mục TAI_ANH. Mở trang bán hàng để đối chiếu đúng màu, dung tích và biến thể.</p></div></header>
+<main><section><div>Tổng sản phẩm<b id="total"></b></div><div>Có tệp trên máy<b id="nlocal"></b></div><div>Chưa có tệp<b id="left"></b></div></section>
+<nav><input id="q" type="search" placeholder="Tìm theo SKU, tên sản phẩm hoặc mã…" aria-label="Tìm kiếm">
+<select id="kind" aria-label="Lọc kết quả"><option value="sample">4 SKU chạy thử</option><option value="all">Tất cả sản phẩm</option><option value="LOCAL">Đã có tệp trên máy</option><option value="FAILED">Tải lỗi hoặc cần đối chiếu</option><option value="not">Chưa có tệp trên máy</option><option value="URL_ONLY">Chỉ có liên kết</option></select>
+<button id="clear">Xem tất cả</button></nav><p class="note">Nếu thiếu ảnh, lưu đúng ảnh vào ANH_THEM với tên bằng SKU, ví dụ 422212934.jpg. Chạy 05_NHAP_ANH_TAY.cmd rồi tải lại trang.</p>
+<div id="cards"></div><footer><span id="count"></span><div class="top"><button id="prev">← Trước</button><span id="page"></span><button id="next">Sau →</button></div></footer>
+<p class="note">Số liệu sản phẩm dựa trên snapshot Hasaki.vn ngày 24–25/12/2026. Ảnh tải sau có thể khác bao bì hoặc giá trong đợt thu thập. Mô hình hỗ trợ phân tích tương đồng và đồng xuất hiện thống kê. Không dùng để dự báo doanh số hay kết luận nhân quả.</p></main>
+<script>
+const rows=/*ROWS*/;
+const sample=['422212934','422222940','249400086','422286335'], $=x=>document.getElementById(x),num=v=>v.toLocaleString('vi-VN');
+const stat={LOCAL:'Có tệp',FAILED:'Cần kiểm tra',URL_ONLY:'Chỉ có link',PENDING:'Chưa tải',SKIP:'Đã bỏ gán'};
+const n=rows.filter(x=>x[5]==='LOCAL').length;
+$('total').textContent=num(rows.length);$('nlocal').textContent=num(n);$('left').textContent=num(rows.length-n);
+const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d');
+let p=0;
+function add(el,name,msg='',cls=''){const c=document.createElement(name);c.textContent=msg;c.className=cls;el.append(c);return c}
+function draw(){
+ const q=clean($('q').value.trim()),m=$('kind').value;
+ const a=rows.filter(x=>(m==='all'||(m==='sample'&&sample.includes(x[0]))||(m==='not'&&x[5]!=='LOCAL')||x[5]===m)&&clean(x.slice(0,3).join(' ')).includes(q));
+ const max=Math.max(1,Math.ceil(a.length/12));p=Math.min(max-1,Math.max(0,p));$('cards').replaceChildren();
+ for(const [sku,id,name,url,src,status,why] of a.slice(p*12,p*12+12)){
+ const tile=add($('cards'),'div','','tile'),fig=add(tile,'figure',src?'':'Chưa có ảnh trên máy'),t=add(tile,'div','','top');
+ add(t,'span',sku,'sku');const badge=add(t,'span',stat[status],status==='LOCAL'?'pill':'pill warn');
+ if(src){const im=add(fig,'img');im.onerror=()=>{fig.textContent='Không mở được tệp';badge.textContent='Tệp lỗi';badge.className='pill warn'};im.alt=name;im.src=src}
+ add(tile,'strong',name);if(why)add(tile,'small',why);
+ const line=add(tile,'div','','bt');add(line,'small','Mã '+id);const u=add(line,'a','Trang sản phẩm ↗');u.href=url;u.target='_blank';u.rel='noopener noreferrer'
+ }
+ if(!a.length)add($('cards'),'p','Không có kết quả.');
+ $('count').textContent=num(a.length)+' sản phẩm';$('page').textContent=(p+1)+' / '+max;$('prev').disabled=p===0;$('next').disabled=p>=max-1
+}
+$('clear').onclick=()=>{$('kind').value='all';$('q').value='';p=0;draw()};$('q').oninput=()=>{if($('kind').value==='sample')$('kind').value='all';p=0;draw()};$('kind').onchange=()=>{p=0;draw()};$('prev').onclick=()=>{p--;draw()};$('next').onclick=()=>{p++;draw()};draw();
+</script></body></html>

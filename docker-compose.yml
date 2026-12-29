@@ -1,0 +1,102 @@
+﻿name: ${COMPOSE_PROJECT_NAME:-hasaki_dss}
+
+# HASAKI DSS V1.1 — full local stack: PostgreSQL 16 + migration/ETL one-shot + FastAPI + React (nginx).
+# Usage:
+#   1) copy scripts/setup.ps1 output or create .env from .env.example (strong secrets)
+#   2) docker compose up -d --build
+#   Frontend: http://localhost:${FRONTEND_PORT:-5173}  Backend: http://localhost:${BACKEND_PORT:-8000}
+# The `db` service keeps the existing named volume `hasaki_dss_pgdata`; never run `down -v` on operational data.
+
+x-backend-env: &backend-env
+  ENVIRONMENT: ${ENVIRONMENT:-local}
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-hasaki}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@db:5432/${POSTGRES_DB:-hasaki_dss}
+  JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY must be set in .env}
+  JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+  JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-480}
+  SEED_CAT_PASSWORD: ${SEED_CAT_PASSWORD:-Hasaki@123}
+  SEED_MKT_PASSWORD: ${SEED_MKT_PASSWORD:-Hasaki@123}
+  SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-Admin@123}
+  ACTIVE_RUN_ID: ${ACTIVE_RUN_ID:-RUN_20261224_233851_HN_SITE_DEFAULT}
+  ARTIFACTS_DIR: /app/artifacts_v31
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: ${DB_CONTAINER_NAME:-hasaki_dss_db}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-hasaki_dss}
+      POSTGRES_USER: ${POSTGRES_USER:-hasaki}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hasaki} -d ${POSTGRES_DB:-hasaki_dss}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  # One-shot: idempotent Alembic migration + idempotent ETL loader (no retrain/refit, no destructive deletes).
+  init:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: hasaki_dss-backend:${HASAKI_IMAGE_TAG:-local}
+    restart: "no"
+    environment: *backend-env
+    command: >
+      sh -c "alembic -c alembic.ini upgrade head &&
+             python -m app.services.etl_loader"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: hasaki_dss-backend:${HASAKI_IMAGE_TAG:-local}
+    restart: unless-stopped
+    environment: *backend-env
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 6
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+    image: hasaki_dss-frontend:${HASAKI_IMAGE_TAG:-local}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      start_period: 5s
+      retries: 6
+
+volumes:
+  pgdata:
+    name: ${PGDATA_VOLUME:-hasaki_dss_pgdata}

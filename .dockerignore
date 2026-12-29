@@ -1,0 +1,36 @@
+# Never send secrets, local state, VCS or caches into the Docker build context.
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+frontend/node_modules
+**/node_modules
+frontend/dist
+frontend/.oxlintcache
+*.log
+*.tmp
+*.zip
+*.dump
+*.tar
+*.tar.gz
+backup_db
+db_backup
+backups
+hasaki_dss_db_backup
+scripts
+docs
+backend/tests
+*.md
+!README.md
+
+# Personal image libraries are served at runtime
+TAI_ANH
+ANH_HASAKI
+KIEM_THU_1.2

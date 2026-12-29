@@ -1,0 +1,261 @@
+#requires -Version 5.1
+<#
+HASAKI DSS V1.1 - one-shot local setup (Windows PowerShell).
+- Creates .venv (Python 3.11) and installs backend/frontend dependencies.
+- Creates .env with strong random secrets ONLY when .env does not exist (never overwrites).
+- Starts PostgreSQL (Docker Compose service `db`) unless -SkipDb; can also use an existing local PostgreSQL.
+- Runs idempotent Alembic migrations + ETL on the operational DB and on the dedicated test DB `hasaki_dss_test`.
+- Never deletes data or Docker volumes.
+#>
+[CmdletBinding()]
+param(
+    [switch]$SkipInstall,
+    [switch]$SkipDb,
+    [switch]$SkipFrontend
+)
+
+$ErrorActionPreference = 'Stop'
+$Root = Split-Path -Parent $PSScriptRoot
+Set-Location -LiteralPath $Root
+$VenvPython = Join-Path $Root '.venv\Scripts\python.exe'
+$EnvFile = Join-Path $Root '.env'
+
+function Write-Step([string]$Message) { Write-Host "==> $Message" -ForegroundColor Cyan }
+function Fail([string]$Message) { Write-Host "ERROR: $Message" -ForegroundColor Red; exit 1 }
+
+function Read-DotEnv([string]$Path) {
+    $map = @{}
+    if (Test-Path -LiteralPath $Path) {
+        foreach ($line in (Get-Content -LiteralPath $Path -Encoding UTF8)) {
+            $t = $line.Trim()
+            if (-not $t -or $t.StartsWith('#')) { continue }
+            $i = $t.IndexOf('=')
+            if ($i -gt 0) { $map[$t.Substring(0, $i).Trim()] = $t.Substring($i + 1).Trim() }
+        }
+    }
+    return $map
+}
+
+function New-Secret([int]$Bytes) {
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try {
+        $buf = New-Object byte[] $Bytes
+        $rng.GetBytes($buf)
+        return ([Convert]::ToBase64String($buf) -replace '\+', '-' -replace '/', '_').TrimEnd('=')
+    } finally { $rng.Dispose() }
+}
+
+function Get-Switch([string]$BaseUrl, [string]$DbName) {
+    # Replace the database name in the URL path while preserving query string.
+    return ($BaseUrl -replace '/[^/?]+(\?.*)?$', "/$DbName`$1")
+}
+
+# ── 1) Python virtual environment ────────────────────────────────────────────
+if (-not (Test-Path -LiteralPath $VenvPython)) {
+    if ($SkipInstall) { Fail "Missing .venv and -SkipInstall was specified." }
+    Write-Step 'Creating Python 3.11 virtual environment (.venv)'
+    $pyLauncher = Get-Command py -ErrorAction SilentlyContinue
+    if ($pyLauncher) { & py -3.11 -m venv .venv } else { & python -m venv .venv }
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $VenvPython)) { Fail 'Could not create .venv (install Python 3.11.7).' }
+}
+$pyVer = (& $VenvPython -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}')").Trim()
+Write-Step "Python interpreter: $pyVer (.venv)"
+if (-not $pyVer.StartsWith('3.11.')) { Write-Warning "Project targets Python 3.11.7; detected $pyVer." }
+
+# ── 2) Dependencies ──────────────────────────────────────────────────────────
+if (-not $SkipInstall) {
+    Write-Step 'Installing backend dependencies (backend/requirements.txt)'
+    & $VenvPython -m pip install --disable-pip-version-check -q -r backend\requirements.txt
+    if ($LASTEXITCODE -ne 0) { Fail 'pip install backend/requirements.txt failed.' }
+}
+
+if (-not $SkipFrontend -and -not $SkipInstall) {
+    if (-not (Test-Path -LiteralPath (Join-Path $Root 'frontend\node_modules'))) {
+        Write-Step 'Installing frontend dependencies (npm ci)'
+        Push-Location (Join-Path $Root 'frontend')
+        try {
+            & npm ci --no-audit --no-fund
+            if ($LASTEXITCODE -ne 0) { throw 'npm ci failed' }
+        } finally { Pop-Location }
+    } else {
+        Write-Step 'frontend/node_modules already present - skipped npm ci'
+    }
+}
+
+# ── 3) .env (never overwrite) ────────────────────────────────────────────────
+if (-not (Test-Path -LiteralPath $EnvFile)) {
+    Write-Step 'Creating .env with fresh strong random secrets'
+    $pgPass = New-Secret 27
+    $jwtSecret = New-Secret 48
+    $seedCat = 'Cat-' + (New-Secret 18)
+    $seedMkt = 'Mkt-' + (New-Secret 18)
+    $seedAdmin = 'Adm-' + (New-Secret 18)
+    $encPass = [Uri]::EscapeDataString($pgPass)
+    # Optional environment overrides let an isolated smoke/CI run use non-default ports/volumes.
+    $genPort = if ($env:POSTGRES_PORT) { $env:POSTGRES_PORT } else { '5432' }
+    $genBackPort = if ($env:BACKEND_PORT) { $env:BACKEND_PORT } else { '8000' }
+    $genFrontPort = if ($env:FRONTEND_PORT) { $env:FRONTEND_PORT } else { '5173' }
+    $genProject = if ($env:COMPOSE_PROJECT_NAME) { $env:COMPOSE_PROJECT_NAME } else { 'hasaki_dss' }
+    $genContainer = if ($env:DB_CONTAINER_NAME) { $env:DB_CONTAINER_NAME } else { 'hasaki_dss_db' }
+    $genVolume = if ($env:PGDATA_VOLUME) { $env:PGDATA_VOLUME } else { 'hasaki_dss_pgdata' }
+    $genCors = if ($env:CORS_ORIGINS) { $env:CORS_ORIGINS } else { "http://localhost:$genFrontPort,http://127.0.0.1:$genFrontPort" }
+    $genApi = if ($env:VITE_API_BASE_URL) { $env:VITE_API_BASE_URL } else { "http://localhost:$genBackPort" }
+    $lines = @(
+        '# Generated by scripts/setup.ps1 - NEVER commit or ship this file.'
+        'ENVIRONMENT=local'
+        'POSTGRES_DB=hasaki_dss'
+        'POSTGRES_USER=hasaki'
+        "POSTGRES_PASSWORD=$pgPass"
+        "POSTGRES_PORT=$genPort"
+        "COMPOSE_PROJECT_NAME=$genProject"
+        "DB_CONTAINER_NAME=$genContainer"
+        "PGDATA_VOLUME=$genVolume"
+        "DATABASE_URL=postgresql+psycopg://hasaki:$encPass@localhost:$genPort/hasaki_dss"
+        "JWT_SECRET_KEY=$jwtSecret"
+        'JWT_ALGORITHM=HS256'
+        'JWT_EXPIRE_MINUTES=480'
+        "SEED_CAT_PASSWORD=$seedCat"
+        "SEED_MKT_PASSWORD=$seedMkt"
+        "SEED_ADMIN_PASSWORD=$seedAdmin"
+        'ACTIVE_RUN_ID=RUN_20261224_233851_HN_SITE_DEFAULT'
+        'ARTIFACTS_DIR=./artifacts_v31'
+        "CORS_ORIGINS=$genCors"
+        "FRONTEND_PORT=$genFrontPort"
+        "BACKEND_PORT=$genBackPort"
+        "VITE_API_BASE_URL=$genApi"
+    )
+    [System.IO.File]::WriteAllText($EnvFile, ($lines -join "`n") + "`n", (New-Object System.Text.UTF8Encoding($false)))
+} else {
+    Write-Step '.env already exists - kept unchanged (no secret overwritten)'
+}
+
+$dotenv = Read-DotEnv $EnvFile
+foreach ($required in @('DATABASE_URL', 'POSTGRES_PASSWORD')) {
+    if (-not $dotenv.ContainsKey($required) -or -not $dotenv[$required]) { Fail ".env is missing required key $required" }
+}
+$opsUrl = $dotenv['DATABASE_URL']
+$dbHost = 'localhost'; $dbPort = 5432
+if ($opsUrl -match '@([^/:]+)(?::(\d+))?/') {
+    $dbHost = $Matches[1]
+    if ($Matches[2]) { $dbPort = [int]$Matches[2] }
+}
+
+# ── 4) PostgreSQL startup (Docker Compose `db`, or pre-running local instance) ─
+function Test-Tcp([string]$HostName, [int]$Port, [int]$TimeoutMs = 1000) {
+    $client = New-Object System.Net.Sockets.TcpClient
+    try {
+        $iar = $client.BeginConnect($HostName, $Port, $null, $null)
+        if (-not $iar.AsyncWaitHandle.WaitOne($TimeoutMs)) { return $false }
+        $client.EndConnect($iar); return $true
+    } catch { return $false } finally { $client.Close() }
+}
+
+if (-not $SkipDb) {
+    if (-not (Test-Tcp $dbHost $dbPort 800)) {
+        Write-Step "PostgreSQL is not listening on ${dbHost}:${dbPort} - starting Docker Compose service 'db'"
+        if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+            Fail "Docker CLI not found and PostgreSQL is not reachable at ${dbHost}:${dbPort}. Start PostgreSQL 16 or install Docker Desktop."
+        }
+        & docker compose up -d db
+        if ($LASTEXITCODE -ne 0) { Fail 'docker compose up -d db failed (is Docker Desktop running?)' }
+        $dbContainer = if ($dotenv['DB_CONTAINER_NAME']) { $dotenv['DB_CONTAINER_NAME'] } else { 'hasaki_dss_db' }
+        $healthy = $false
+        for ($i = 0; $i -lt 60; $i++) {
+            $state = (& docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' $dbContainer 2>$null)
+            if ($state -eq 'healthy') { $healthy = $true; break }
+            Start-Sleep -Seconds 2
+        }
+        if (-not $healthy) { Fail "PostgreSQL container $dbContainer did not become healthy in time." }
+        Write-Step "PostgreSQL container $dbContainer is healthy"
+    } else {
+        Write-Step "Using PostgreSQL already listening on ${dbHost}:${dbPort}"
+    }
+}
+
+# ── 5) Wait for DB credentials + ensure dedicated test DB exists ─────────────
+if (-not $SkipDb) {
+    Write-Step 'Verifying database connection from .env and ensuring database hasaki_dss_test exists'
+    $env:DATABASE_URL = $opsUrl
+    $pyEnsure = @'
+import os, sys, time
+from sqlalchemy.engine import make_url
+import psycopg
+
+url = make_url(os.environ['DATABASE_URL'])
+last = None
+for attempt in range(30):
+    try:
+        conn = psycopg.connect(host=url.host, port=url.port or 5432, user=url.username,
+                               password=url.password, dbname=url.database, connect_timeout=5)
+        conn.close()
+        last = None
+        break
+    except Exception as exc:
+        last = exc
+        time.sleep(2)
+if last is not None:
+    print('DB_CONNECT_FAILED:', type(last).__name__, str(last).splitlines()[0][:160])
+    sys.exit(2)
+
+if url.database == 'hasaki_dss':
+    admin = psycopg.connect(host=url.host, port=url.port or 5432, user=url.username,
+                            password=url.password, dbname='postgres', autocommit=True, connect_timeout=5)
+    try:
+        exists = admin.execute('SELECT 1 FROM pg_database WHERE datname = %s', ('hasaki_dss_test',)).fetchone()
+        if not exists:
+            admin.execute('CREATE DATABASE hasaki_dss_test')
+            print('CREATED_TEST_DB')
+        else:
+            print('TEST_DB_PRESENT')
+    finally:
+        admin.close()
+print('DB_CONNECT_OK')
+'@
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $out = & $VenvPython -c $pyEnsure 2>&1
+    $ensureCode = $LASTEXITCODE
+    $ErrorActionPreference = $prevEap
+    $out | ForEach-Object { Write-Host "    $_" }
+    if ($ensureCode -ne 0) {
+        Fail "Cannot connect to PostgreSQL with .env credentials. If you reuse an existing pgdata volume, restore its original POSTGRES_PASSWORD in .env (do not delete volumes)."
+    }
+}
+
+# ── 6) Migrations + ETL (operational DB, then dedicated test DB) ─────────────
+if (-not $SkipDb) {
+    $backendDir = Join-Path $Root 'backend'
+    Push-Location $backendDir
+    try {
+        Write-Step 'Running Alembic migrations on operational DB (idempotent, non-destructive)'
+        $env:DATABASE_URL = $opsUrl
+        & $VenvPython -m alembic -c alembic.ini upgrade head
+        if ($LASTEXITCODE -ne 0) { throw 'Alembic migration failed on operational DB' }
+
+        Write-Step 'Running ETL loader on operational DB (idempotent upsert, frozen artifacts)'
+        & $VenvPython -m app.services.etl_loader
+        if ($LASTEXITCODE -ne 0) { throw 'ETL failed on operational DB' }
+
+        $testUrl = Get-Switch $opsUrl 'hasaki_dss_test'
+        Write-Step 'Running Alembic migrations + ETL on dedicated test DB hasaki_dss_test'
+        $env:DATABASE_URL = $testUrl
+        & $VenvPython -m alembic -c alembic.ini upgrade head
+        if ($LASTEXITCODE -ne 0) { throw 'Alembic migration failed on test DB' }
+        & $VenvPython -m app.services.etl_loader | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'ETL failed on test DB' }
+    } catch {
+        Fail $_.Exception.Message
+    } finally {
+        $env:DATABASE_URL = $opsUrl
+        Pop-Location
+    }
+}
+
+Write-Host ''
+Write-Host 'HASAKI DSS V1.1 setup complete.' -ForegroundColor Green
+$finalBackPort = if ($dotenv['BACKEND_PORT']) { $dotenv['BACKEND_PORT'] } else { '8000' }
+$finalFrontPort = if ($dotenv['FRONTEND_PORT']) { $dotenv['FRONTEND_PORT'] } else { '5173' }
+Write-Host "  Backend  : http://localhost:$finalBackPort  (docs: /docs, health: /health)"
+Write-Host "  Frontend : http://localhost:$finalFrontPort"
+Write-Host '  Next     : .\scripts\start.ps1   |   Tests: .\scripts\test.ps1   |   Stop: .\scripts\stop.ps1'
+Write-Host '  Note     : seed passwords were stored only in .env (never printed, never shipped in ZIP).'

@@ -1,0 +1,9 @@
+services:
+  frontend:
+    volumes:
+      - type: bind
+        source: ./TAI_ANH/web/products
+        target: /usr/share/nginx/html/products
+        read_only: true
+        bind:
+          create_host_path: false
